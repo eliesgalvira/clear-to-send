@@ -6,5 +6,6 @@ shots
 *.local
 *.log
 .DS_Store
+.vercel
 .vscode/*
 !.vscode/extensions.json
