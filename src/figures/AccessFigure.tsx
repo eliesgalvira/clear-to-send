@@ -289,6 +289,24 @@ function Plot({
               </g>
             )
           }
+          if (c.id === 'slotted' && narrow) {
+            const lx = x(p.g) + 10
+            return (
+              <text
+                key={c.id}
+                x={lx}
+                y={y(p.s) - 17}
+                textAnchor="start"
+                className="plot-label plot-halo"
+                style={{ fill: c.stroke }}
+              >
+                <tspan x={lx}>{c.name}</tspan>
+                <tspan x={lx} dy={13}>
+                  {fmt(p.s, 3)}
+                </tspan>
+              </text>
+            )
+          }
           const anchorRight = x(p.g) > width * 0.6
           return (
             <text

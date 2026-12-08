@@ -217,7 +217,7 @@ function Chain({
   const infinite = !Number.isFinite(r.K)
   const { x, dx } = useLayout(width, shown, infinite)
   const radius = Math.min(15, dx * 0.32)
-  const H = 150
+  const H = 166
   const cy = 78
   const roomy = dx >= 48
   const states = Array.from({ length: shown + 1 }, (_, n) => n)
@@ -283,7 +283,6 @@ function Chain({
           const b = x(n + 1) - radius * 0.7
           const mid = (a + b) / 2
           const near = n === k - 1
-          const showLabel = roomy || near
           return (
             <g key={n} opacity={projection === 'N' || near ? 1 : 0.85}>
               <path
@@ -300,28 +299,6 @@ function Chain({
                 strokeWidth={near ? 2 : 1.25}
                 markerEnd="url(#arrow-back)"
               />
-              {showLabel && (
-                <>
-                  <text
-                    x={mid}
-                    y={cy - radius - 16}
-                    textAnchor="middle"
-                    className="plot-label plot-halo"
-                    style={{ fill: 'var(--cyanotype)' }}
-                  >
-                    λ
-                  </text>
-                  <text
-                    x={mid}
-                    y={cy + radius + 26}
-                    textAnchor="middle"
-                    className="plot-label plot-halo"
-                    style={{ fill: 'var(--ink)' }}
-                  >
-                    {muLabel(n + 1)}
-                  </text>
-                </>
-              )}
             </g>
           )
         })}
@@ -336,6 +313,53 @@ function Chain({
             …
           </text>
         )}
+
+        <line
+          x1={cutX}
+          x2={cutX}
+          y1={30}
+          y2={H - 14}
+          stroke="var(--signal)"
+          strokeWidth={2}
+          strokeDasharray="5 3"
+        />
+        <rect
+          x={cutX - 6}
+          y={H - 14}
+          width={12}
+          height={12}
+          fill="var(--signal)"
+        />
+
+        {states.slice(0, -1).map((n) => {
+          const a = x(n) + radius * 0.7
+          const b = x(n + 1) - radius * 0.7
+          const mid = (a + b) / 2
+          const near = n === k - 1
+          if (!roomy && !near) return null
+          return (
+            <g key={`lbl-${n}`} opacity={projection === 'N' || near ? 1 : 0.85}>
+              <text
+                x={mid}
+                y={cy - radius - 16}
+                textAnchor="middle"
+                className="plot-label plot-halo"
+                style={{ fill: 'var(--cyanotype)' }}
+              >
+                λ
+              </text>
+              <text
+                x={mid}
+                y={cy + radius + 24}
+                textAnchor="middle"
+                className="plot-label plot-halo"
+                style={{ fill: 'var(--ink)' }}
+              >
+                {muLabel(n + 1)}
+              </text>
+            </g>
+          )
+        })}
 
         {states.map((n) => (
           <g key={n}>
@@ -361,23 +385,6 @@ function Chain({
             </text>
           </g>
         ))}
-
-        <line
-          x1={cutX}
-          x2={cutX}
-          y1={30}
-          y2={H - 6}
-          stroke="var(--signal)"
-          strokeWidth={2}
-          strokeDasharray="5 3"
-        />
-        <rect
-          x={cutX - 6}
-          y={H - 14}
-          width={12}
-          height={12}
-          fill="var(--signal)"
-        />
       </svg>
       <CutFlows
         x={cutX}

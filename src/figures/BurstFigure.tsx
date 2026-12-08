@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { Figure } from '@/components/figure/Figure.tsx'
 import { Readouts } from '@/components/figure/Readouts.tsx'
 import { Controls, Range, Segmented } from '@/components/figure/Controls.tsx'
@@ -6,9 +6,9 @@ import { HatchDefs } from '@/components/figure/Hatch.tsx'
 import { clamp, linear, ticks } from '@/components/figure/plot.ts'
 import {
   type Discipline,
-  meanWait,
   occupancy,
   samplePath,
+  simulatedMeanWait,
 } from '@/domain/sample-path.ts'
 import { pkWait } from '@/domain/mg1.ts'
 import { fmt, ms } from '@/lib/format.ts'
@@ -16,6 +16,31 @@ import { usePrefersReducedMotion, useWidth } from '@/lib/use-width.ts'
 
 const TS = 0.1
 const HORIZON = 6
+const LONG_RUN_COUNT = 200_000
+const LONG_RUN_CACHE = new Map<string, number>()
+
+function cachedLongRun(
+  discipline: Discipline,
+  lambda: number,
+  seed: number,
+): number {
+  const key = `${discipline}:${lambda}:${seed}`
+  const hit = LONG_RUN_CACHE.get(key)
+  if (hit !== undefined) return hit
+  const value = simulatedMeanWait({
+    discipline,
+    lambda,
+    Ts: TS,
+    count: LONG_RUN_COUNT,
+    seed: seed + 1000,
+  })
+  if (LONG_RUN_CACHE.size >= 64) {
+    const oldest = LONG_RUN_CACHE.keys().next().value
+    if (oldest !== undefined) LONG_RUN_CACHE.delete(oldest)
+  }
+  LONG_RUN_CACHE.set(key, value)
+  return value
+}
 
 const modes = [
   { value: 'clockwork', label: 'Clockwork, D/D/1' },
@@ -29,19 +54,11 @@ export function BurstFigure() {
 
   const rho = lambda * TS
   const Tw = discipline === 'clockwork' ? 0 : pkWait(lambda, TS, 1)
+  const deferredLambda = useDeferredValue(lambda)
 
   const longRun = useMemo(
-    () =>
-      meanWait(
-        samplePath({
-          discipline,
-          lambda,
-          Ts: TS,
-          count: 200_000,
-          seed: seed + 1000,
-        }),
-      ),
-    [discipline, lambda, seed],
+    () => cachedLongRun(discipline, deferredLambda, seed),
+    [discipline, deferredLambda, seed],
   )
 
   return (

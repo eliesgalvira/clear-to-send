@@ -337,6 +337,74 @@ describe('Optimal bifurcation, Final 2024 Q6 and Q7', () => {
     const s = optimalSplit({ links, f: 100e3, L })
     expect(s.flows[1]).toBe(0)
   })
+
+  it('handles a link saturated by background traffic without NaN (C2 = 500 kbps, λ_CD = 900, share = 0%)', () => {
+    const satLinks = [
+      { C: 1e6, background: 0 },
+      { C: 0.5e6, background: 900 * L }, // 720 kbps > 500 kbps => C2' = -220 kbps
+    ] as const
+    const s = optimalSplit({ links: satLinks, f: 700 * L, L })
+    close(6)(s.residual[0], 1e6)
+    close(6)(s.residual[1], -220e3)
+    expect(s.saturated).toEqual([false, true])
+    expect(Number.isNaN(s.threshold)).toBe(false)
+    close(6)(s.threshold, 1e6)
+    expect(s.feasible).toBe(true)
+    close(6)(s.flows[0], 560e3)
+    expect(s.flows[1]).toBe(0)
+    close(6)(s.rates[0], 700)
+    expect(s.rates[1]).toBe(0)
+    close(8)(s.T, L / (1e6 - 560e3))
+  })
+
+  it("handles the exact saturation boundary (C2' = 0) and both links saturated without NaN", () => {
+    // Boundary: C2' = 0
+    const edge = optimalSplit({
+      links: [
+        { C: 1e6, background: 200e3 },
+        { C: 0.5e6, background: 0.5e6 },
+      ],
+      f: 600e3,
+      L,
+    })
+    expect(edge.saturated).toEqual([false, true])
+    close(6)(edge.threshold, 800e3)
+    expect(edge.feasible).toBe(true)
+    close(6)(edge.flows[0], 600e3)
+    expect(edge.flows[1]).toBe(0)
+    close(8)(edge.T, L / 200e3)
+
+    // Demand exceeds the single unsaturated link
+    const over = optimalSplit({
+      links: [
+        { C: 1e6, background: 200e3 },
+        { C: 0.5e6, background: 720e3 },
+      ],
+      f: 900e3,
+      L,
+    })
+    expect(over.feasible).toBe(false)
+    expect(over.T).toBe(Infinity)
+    expect(Number.isNaN(over.flows[0])).toBe(false)
+    expect(Number.isNaN(over.flows[1])).toBe(false)
+
+    // Both links saturated by background traffic
+    const bothSat = optimalSplit({
+      links: [
+        { C: 0.5e6, background: 520e3 },
+        { C: 0.2e6, background: 220e3 },
+      ],
+      f: 100e3,
+      L,
+    })
+    expect(bothSat.saturated).toEqual([true, true])
+    expect(bothSat.feasible).toBe(false)
+    expect(bothSat.threshold).toBe(0)
+    expect(bothSat.flows).toEqual([0, 0])
+    expect(bothSat.rates).toEqual([0, 0])
+    expect(bothSat.T).toBe(Infinity)
+    expect(thresholdFlow([-100e3, -220e3])).toBe(0)
+  })
 })
 
 describe('Multiple access', () => {
@@ -424,14 +492,18 @@ describe('sample paths', () => {
   })
 
   it('a long Poisson run lands near the M/M/1 wait of 400 ms', async () => {
-    const { samplePath, meanWait } = await import('@/domain/sample-path.ts')
-    const p = samplePath({
-      discipline: 'poisson',
+    const { samplePath, meanWait, simulatedMeanWait } =
+      await import('@/domain/sample-path.ts')
+    const opts = {
+      discipline: 'poisson' as const,
       lambda: 8,
       Ts: 0.1,
       count: 400_000,
       seed: 7,
-    })
-    expect(Math.abs(meanWait(p) - 0.4)).toBeLessThan(0.03)
+    }
+    const p = samplePath(opts)
+    const expected = meanWait(p)
+    expect(Math.abs(expected - 0.4)).toBeLessThan(0.03)
+    close(10)(simulatedMeanWait(opts), expected)
   })
 })

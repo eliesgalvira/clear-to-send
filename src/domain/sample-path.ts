@@ -44,6 +44,41 @@ export function meanWait(packets: readonly Packet[]): number {
   return packets.reduce((s, p) => s + (p.start - p.arrival), 0) / packets.length
 }
 
+/**
+ * Streaming mean wait over a single-server FCFS sample path without allocating
+ * packet objects. Matches meanWait(samplePath(opts)) for the same inputs.
+ */
+export function simulatedMeanWait(opts: {
+  discipline: Discipline
+  lambda: number
+  Ts: number
+  count: number
+  seed: number
+  offset?: number
+}): number {
+  const { discipline, lambda, Ts, count, seed } = opts
+  if (count <= 0) return 0
+  if (discipline === 'clockwork' && lambda * Ts <= 1) return 0
+  const rand = seeded(seed)
+  let t = discipline === 'clockwork' ? (opts.offset ?? 0) : 0
+  let free = 0
+  let waitSum = 0
+  const invLambda = 1 / lambda
+  for (let i = 0; i < count; i++) {
+    t +=
+      discipline === 'clockwork'
+        ? i === 0
+          ? 0
+          : invLambda
+        : -Math.log(1 - rand()) * invLambda
+    const service = discipline === 'clockwork' ? Ts : -Math.log(1 - rand()) * Ts
+    const start = t > free ? t : free
+    free = start + service
+    waitSum += start - t
+  }
+  return waitSum / count
+}
+
 /** N(t) as a step function: [time, count after that time]. */
 export function occupancy(packets: readonly Packet[]): [number, number][] {
   const events: [number, number][] = []

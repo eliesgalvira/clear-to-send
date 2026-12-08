@@ -87,13 +87,13 @@ export function Segmented<T extends string>({
   return (
     <fieldset className="min-w-0">
       <legend className="sr-only">{legend}</legend>
-      <div className="flex flex-wrap gap-x-5 gap-y-1 border-b border-rule">
+      <div className="flex flex-wrap gap-x-3.5 gap-y-1 border-b border-rule sm:gap-x-5">
         {options.map((o) => {
           const checked = o.value === value
           return (
             <label
               key={o.value}
-              className={`-mb-px cursor-pointer border-b-2 pt-1 pb-2 text-[14px] transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-cyanotype ${
+              className={`-mb-px cursor-pointer border-b-2 pt-1 pb-2 text-[13px] transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-cyanotype sm:text-[14px] ${
                 checked
                   ? 'border-cyanotype text-ink'
                   : 'border-transparent text-slate hover:text-ink'

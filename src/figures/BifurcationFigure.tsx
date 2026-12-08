@@ -19,13 +19,17 @@ export function BifurcationFigure({
 }) {
   const split = solveNet(state)
   const f = state.lambdaAB * state.L
+  const bothSat = split.saturated[0] && split.saturated[1]
+  const anySat = split.saturated[0] || split.saturated[1]
+  const satLink = split.saturated[0] ? 1 : 2
   const allOnOne =
-    f < split.residual[split.fast]
+    split.residual[split.fast] > 0 && f < split.residual[split.fast]
       ? state.L / (split.residual[split.fast] - f)
       : Infinity
   const set = (patch: Partial<NetState>) => onState({ ...state, ...patch })
-  const maxAB =
-    Math.floor((split.residual[0] + split.residual[1]) / state.L) - 1
+  const usableTotal =
+    Math.max(0, split.residual[0]) + Math.max(0, split.residual[1])
+  const maxAB = Math.max(0, Math.floor(usableTotal / state.L) - 1)
 
   return (
     <Figure
@@ -43,6 +47,12 @@ export function BifurcationFigure({
             name: 'free capacity',
             value: `${kbps(split.residual[0], 0)}, ${kbps(split.residual[1], 0)}`,
             unit: 'kbps',
+            tone: anySat ? 'signal' : 'ink',
+            note: bothSat
+              ? 'Both links saturated by C→D.'
+              : anySat
+                ? `Link ${satLink} saturated by C→D.`
+                : undefined,
           },
           {
             symbol: 'f_u',
@@ -50,6 +60,11 @@ export function BifurcationFigure({
             value: kbps(split.threshold, 2),
             unit: 'kbps',
             tone: 'signal',
+            note: bothSat
+              ? 'No free capacity.'
+              : anySat
+                ? `Link ${satLink} cannot join.`
+                : undefined,
           },
           {
             symbol: 'f_1,\\ f_2',
@@ -69,6 +84,7 @@ export function BifurcationFigure({
             name: 'optimal mean delay',
             value: ms(split.T, 3),
             unit: 'ms',
+            tone: split.feasible ? 'ink' : 'signal',
           },
           {
             symbol: 'T_{AB}^{\\text{one link}}',
@@ -82,11 +98,11 @@ export function BifurcationFigure({
         <Range
           symbol="\lambda_{AB}"
           label="A→B arrival rate"
-          value={state.lambdaAB}
-          display={fmt(state.lambdaAB, 0)}
+          value={Math.min(state.lambdaAB, maxAB)}
+          display={fmt(Math.min(state.lambdaAB, maxAB), 0)}
           unit="paq/s"
           min={0}
-          max={Math.max(1, maxAB)}
+          max={maxAB}
           step={1}
           onChange={(lambdaAB) => set({ lambdaAB })}
         />
@@ -173,7 +189,8 @@ export function BifurcationFigure({
 
 function maxABFor(s: NetState): number {
   const r = solveNet({ ...s, lambdaAB: 0 }).residual
-  return Math.max(0, Math.floor((r[0] + r[1]) / s.L) - 1)
+  const usable = Math.max(0, r[0]) + Math.max(0, r[1])
+  return Math.max(0, Math.floor(usable / s.L) - 1)
 }
 
 const linkTone = ['var(--cyanotype)', 'var(--glacier)'] as const
@@ -249,9 +266,12 @@ function Links({
         </defs>
         {rows.map((r, i) => {
           const y0 = narrow ? i * (rowH + 46) + 18 : i * (rowH + 30) + 6
-          const xb = x(r.b)
-          const xf = x(r.b + r.f)
+          const sat = split.saturated[i] ?? false
+          const bClamped = Math.min(r.b, r.C)
+          const xb = x(bClamped)
+          const xf = x(Math.min(bClamped + r.f, r.C))
           const xc = x(r.C)
+          const alignLeft = xc - x(0) < 140
           return (
             <g key={r.name}>
               <text
@@ -276,16 +296,19 @@ function Links({
                 width={xb - x(0)}
                 height={rowH}
                 fill="url(#bg-hatch)"
-                stroke="var(--rule-strong)"
+                stroke={sat ? 'var(--signal)' : 'var(--rule-strong)'}
+                strokeWidth={sat ? 1.5 : 1}
               />
-              <rect
-                x={xb}
-                y={y0}
-                width={Math.max(0, xf - xb)}
-                height={rowH}
-                fill={linkTone[i]}
-              />
-              {strong && (
+              {!sat && (
+                <rect
+                  x={xb}
+                  y={y0}
+                  width={Math.max(0, xf - xb)}
+                  height={rowH}
+                  fill={linkTone[i]}
+                />
+              )}
+              {strong && !sat && (
                 <g>
                   <line
                     x1={xb}
@@ -314,15 +337,19 @@ function Links({
                 </g>
               )}
               <text
-                x={xc}
-                y={y0 + rowH + (strong ? 22 : 14)}
-                textAnchor="end"
+                x={alignLeft ? x(0) : xc}
+                y={y0 + rowH + (strong && !sat ? 22 : 14)}
+                textAnchor={alignLeft ? 'start' : 'end'}
                 className="plot-label"
-                style={{ fill: strong ? 'var(--signal)' : 'var(--slate)' }}
+                style={{
+                  fill: sat || strong ? 'var(--signal)' : 'var(--slate)',
+                }}
               >
-                {`free C${i + 1}' = ${kbps(r.C - r.b, 0)}`}
+                {sat
+                  ? `saturated, C${i + 1}' = ${kbps(r.C - r.b, 0)}`
+                  : `free C${i + 1}' = ${kbps(r.C - r.b, 0)}`}
               </text>
-              {r.f > 0 && xf - xb > 60 && (
+              {!sat && r.f > 0 && xf - xb > 60 && (
                 <text
                   x={(xb + xf) / 2}
                   y={y0 + 17}
@@ -368,26 +395,47 @@ function MarginalPlot({
   const narrow = width < 560
   const H = narrow ? 250 : 300
   const left = 44
-  const right = 12
+  const right = 16
   const top = 16
   const bottom = H - 36
   const L = state.L
   const r = split.residual
+  const bothSat = split.saturated[0] && split.saturated[1]
+  const slow: 0 | 1 = split.fast === 0 ? 1 : 0
+  const slowSat = split.saturated[slow]
   const marginal = (i: 0 | 1, fi: number) => (L * r[i]) / (r[i] - fi) ** 2
-  const start = [L / r[0], L / r[1]] as const
+  const start = [
+    split.saturated[0] ? Infinity : L / r[0],
+    split.saturated[1] ? Infinity : L / r[1],
+  ] as const
   const f = state.lambdaAB * L
-  const level =
-    f <= 0
-      ? Math.min(start[0], start[1])
-      : marginal(split.fast, split.flows[split.fast])
-  const yMaxMs =
-    Math.max(Math.max(start[0], start[1]) * 3.2, level * 1.35) * 1000
-  const xMax = Math.max(r[0], r[1])
+  const level = bothSat
+    ? Infinity
+    : f <= 0
+      ? start[split.fast]
+      : split.feasible
+        ? marginal(split.fast, split.flows[split.fast])
+        : Infinity
+  const refStart = bothSat
+    ? 0.002
+    : slowSat
+      ? start[split.fast]
+      : Math.max(start[0], start[1])
+  const yMaxMs = bothSat
+    ? 10
+    : Math.max(
+        refStart * 3.2,
+        (Number.isFinite(level) ? level : refStart * 2.5) * 1.35,
+      ) * 1000
+  const xMax = bothSat
+    ? Math.max(state.C1, state.C2)
+    : Math.max(1, r[split.fast], slowSat ? 0 : r[slow])
   const x = linear([0, xMax], [left, width - right])
   const y = linear([0, yMaxMs], [bottom, top])
   const yS = (sec: number) => y(Math.min(sec * 1000, yMaxMs * 1.05))
 
   const curve = (i: 0 | 1) => {
+    if (split.saturated[i]) return ''
     const n = 160
     let d = ''
     for (let k = 0; k <= n; k++) {
@@ -399,10 +447,18 @@ function MarginalPlot({
     return d
   }
 
-  const slow: 0 | 1 = split.fast === 0 ? 1 : 0
-  const levelY = yS(level)
-  const showLevel = f > 0
+  const levelY = Number.isFinite(level) ? yS(level) : top
+  const showLevel =
+    !bothSat && f > 0 && split.feasible && Number.isFinite(level)
   const thresholdFocus = highlight === 'threshold'
+  const activeDots = ([0, 1] as const)
+    .filter((i) => split.flows[i] > 0)
+    .map((i) => x(split.flows[i]))
+  const rightmostDotX = activeDots.length > 0 ? Math.max(...activeDots) : left
+  const levelSingleText = `common level ${ms(level, 2)} ms`
+  const stackLevel =
+    width - right - levelSingleText.length * 6.8 < rightmostDotX + 16
+  const levelAbove = levelY - (stackLevel ? 24 : 8) >= top + (slowSat ? 22 : 6)
 
   return (
     <div ref={ref} className="mt-6">
@@ -462,108 +518,171 @@ function MarginalPlot({
           flow on the link (kbps)
         </text>
 
-        <path d={curve(0)} fill="none" stroke={linkTone[0]} strokeWidth={2} />
-        <path
-          d={curve(1)}
-          fill="none"
-          stroke={linkTone[1]}
-          strokeWidth={2.5}
-          strokeDasharray="7 4"
-        />
-        {([0, 1] as const).map((i) => {
-          // Label each curve near its far end, where the two are apart.
-          const m = (yMaxMs / 1000) * (i === 0 ? 0.82 : 0.9)
-          const fl = r[i] - Math.sqrt((L * r[i]) / m)
-          return (
-            <text
-              key={i}
-              x={x(fl) - 8}
-              y={yS(m)}
-              textAnchor="end"
-              className="plot-label plot-halo"
-              style={{ fill: i === 0 ? 'var(--cyanotype)' : 'var(--ink)' }}
-            >
-              {`link ${i + 1}`}
-            </text>
-          )
-        })}
-
-        {([0, 1] as const).map((i) => (
-          <g key={`s${i}`}>
-            <circle cx={x(0)} cy={yS(start[i])} r={3.5} fill={linkTone[i]} />
-          </g>
-        ))}
-        <line
-          x1={x(0)}
-          x2={width - right}
-          y1={yS(start[slow])}
-          y2={yS(start[slow])}
-          stroke={thresholdFocus ? 'var(--signal)' : 'var(--ink)'}
-          strokeDasharray="1 3"
-        />
-        <text
-          x={width - right}
-          y={yS(start[slow]) + 15}
-          textAnchor="end"
-          className="plot-label plot-halo"
-          style={{ fill: thresholdFocus ? 'var(--signal)' : 'var(--ink)' }}
-        >
-          {narrow
-            ? `L/C${slow + 1}' = ${ms(start[slow], 2)} ms, link ${slow + 1} joins above`
-            : `L/C${slow + 1}' = ${ms(start[slow], 2)} ms, link ${slow + 1} joins above this`}
-        </text>
-
-        {showLevel && (
-          <g>
-            <line
-              x1={left}
-              x2={width - right}
-              y1={levelY}
-              y2={levelY}
-              stroke="var(--signal)"
-              strokeWidth={1.5}
-              strokeDasharray="5 3"
-            />
-            <text
-              x={width - right}
-              y={levelY - 6}
-              textAnchor="end"
-              className="plot-label plot-halo"
-              style={{ fill: 'var(--signal)' }}
-            >
-              {`common level ${ms(level, 2)} ms`}
-            </text>
-            {([0, 1] as const).map((i) =>
-              split.flows[i] > 0 ? (
-                <g key={`f${i}`}>
-                  <line
-                    x1={x(split.flows[i])}
-                    x2={x(split.flows[i])}
-                    y1={levelY}
-                    y2={bottom}
-                    stroke={linkTone[i]}
-                    strokeDasharray="2 3"
-                  />
-                  <circle
-                    cx={x(split.flows[i])}
-                    cy={levelY}
-                    r={5}
-                    fill="var(--paper)"
-                    stroke={linkTone[i]}
-                    strokeWidth={2}
-                  />
-                  <text
-                    x={x(split.flows[i]) + 6}
-                    y={bottom - 6}
-                    className="plot-label plot-halo"
-                    style={{ fill: 'var(--ink)' }}
-                  >
-                    {`f${i + 1}`}
-                  </text>
-                </g>
-              ) : null,
+        {bothSat ? (
+          <text
+            x={(left + width - right) / 2}
+            y={(top + bottom) / 2}
+            textAnchor="middle"
+            className="plot-label plot-halo"
+            style={{ fill: 'var(--signal)' }}
+          >
+            both links saturated by C→D
+          </text>
+        ) : (
+          <>
+            {!split.saturated[0] && (
+              <path
+                d={curve(0)}
+                fill="none"
+                stroke={linkTone[0]}
+                strokeWidth={2}
+              />
             )}
-          </g>
+            {!split.saturated[1] && (
+              <path
+                d={curve(1)}
+                fill="none"
+                stroke={linkTone[1]}
+                strokeWidth={2.5}
+                strokeDasharray="7 4"
+              />
+            )}
+            {([0, 1] as const).map((i) => {
+              if (split.saturated[i]) return null
+              // Label each curve near its far end, where the two are apart.
+              const m = (yMaxMs / 1000) * (i === 0 ? 0.82 : 0.9)
+              const fl = r[i] - Math.sqrt((L * r[i]) / m)
+              if (!Number.isFinite(fl) || fl < 0) return null
+              return (
+                <text
+                  key={i}
+                  x={x(fl) - 8}
+                  y={yS(m)}
+                  textAnchor="end"
+                  className="plot-label plot-halo"
+                  style={{ fill: i === 0 ? 'var(--cyanotype)' : 'var(--ink)' }}
+                >
+                  {`link ${i + 1}`}
+                </text>
+              )
+            })}
+
+            {([0, 1] as const).map((i) =>
+              split.saturated[i] ? null : (
+                <g key={`s${i}`}>
+                  <circle
+                    cx={x(0)}
+                    cy={yS(start[i])}
+                    r={3.5}
+                    fill={linkTone[i]}
+                  />
+                </g>
+              ),
+            )}
+            {slowSat ? (
+              <text
+                x={left + 6}
+                y={top + 10}
+                textAnchor="start"
+                className="plot-label plot-halo"
+                style={{ fill: 'var(--signal)' }}
+              >
+                {`link ${slow + 1} saturated by C→D`}
+              </text>
+            ) : (
+              <>
+                <line
+                  x1={x(0)}
+                  x2={width - right}
+                  y1={yS(start[slow])}
+                  y2={yS(start[slow])}
+                  stroke={thresholdFocus ? 'var(--signal)' : 'var(--ink)'}
+                  strokeDasharray="1 3"
+                />
+                <text
+                  x={width - right}
+                  y={yS(start[slow]) + 15}
+                  textAnchor="end"
+                  className="plot-label plot-halo"
+                  style={{
+                    fill: thresholdFocus ? 'var(--signal)' : 'var(--ink)',
+                  }}
+                >
+                  {narrow
+                    ? `L/C${slow + 1}' = ${ms(start[slow], 2)} ms, link ${slow + 1} joins above`
+                    : `L/C${slow + 1}' = ${ms(start[slow], 2)} ms, link ${slow + 1} joins above this`}
+                </text>
+              </>
+            )}
+
+            {showLevel && (
+              <g>
+                <line
+                  x1={left}
+                  x2={width - right}
+                  y1={levelY}
+                  y2={levelY}
+                  stroke="var(--signal)"
+                  strokeWidth={1.5}
+                  strokeDasharray="5 3"
+                />
+                {stackLevel ? (
+                  <text
+                    x={width - right}
+                    y={levelAbove ? levelY - 21 : levelY + 14}
+                    textAnchor="end"
+                    className="plot-label plot-halo"
+                    style={{ fill: 'var(--signal)' }}
+                  >
+                    <tspan x={width - right}>common level</tspan>
+                    <tspan x={width - right} dy={13}>
+                      {`${ms(level, 2)} ms`}
+                    </tspan>
+                  </text>
+                ) : (
+                  <text
+                    x={width - right}
+                    y={levelAbove ? levelY - 8 : levelY + 15}
+                    textAnchor="end"
+                    className="plot-label plot-halo"
+                    style={{ fill: 'var(--signal)' }}
+                  >
+                    {levelSingleText}
+                  </text>
+                )}
+                {([0, 1] as const).map((i) =>
+                  split.flows[i] > 0 ? (
+                    <g key={`f${i}`}>
+                      <line
+                        x1={x(split.flows[i])}
+                        x2={x(split.flows[i])}
+                        y1={levelY}
+                        y2={bottom}
+                        stroke={linkTone[i]}
+                        strokeDasharray="2 3"
+                      />
+                      <circle
+                        cx={x(split.flows[i])}
+                        cy={levelY}
+                        r={5}
+                        fill="var(--paper)"
+                        stroke={linkTone[i]}
+                        strokeWidth={2}
+                      />
+                      <text
+                        x={x(split.flows[i]) + 6}
+                        y={bottom - 6}
+                        className="plot-label plot-halo"
+                        style={{ fill: 'var(--ink)' }}
+                      >
+                        {`f${i + 1}`}
+                      </text>
+                    </g>
+                  ) : null,
+                )}
+              </g>
+            )}
+          </>
         )}
       </svg>
     </div>

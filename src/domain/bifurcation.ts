@@ -21,6 +21,8 @@ export type SplitInput = {
 
 export type Split = {
   residual: [number, number]
+  /** True for each link whose background traffic fills or exceeds its capacity. */
+  saturated: [boolean, boolean]
   /** Flow above which the slower link starts carrying traffic, bit/s. */
   threshold: number
   /** Index of the link with the larger residual capacity. */
@@ -37,10 +39,10 @@ export function residuals(links: readonly [Link, Link]): [number, number] {
   return [links[0].C - links[0].background, links[1].C - links[1].background]
 }
 
-/** Threshold flow f_u = C_fast' - sqrt(C_fast' C_slow'). */
+/** Threshold flow f_u = C_fast' - sqrt(C_fast' C_slow'), clamped when a link is saturated. */
 export function thresholdFlow(r: readonly [number, number]): number {
-  const hi = Math.max(r[0], r[1])
-  const lo = Math.min(r[0], r[1])
+  const hi = Math.max(0, r[0], r[1])
+  const lo = Math.max(0, Math.min(r[0], r[1]))
   return hi - Math.sqrt(hi * lo)
 }
 
@@ -65,23 +67,38 @@ export function splitDelay(
 
 export function optimalSplit({ links, f, L }: SplitInput): Split {
   const residual = residuals(links)
+  const saturated: [boolean, boolean] = [residual[0] <= 0, residual[1] <= 0]
+  const usable: [number, number] = [
+    Math.max(0, residual[0]),
+    Math.max(0, residual[1]),
+  ]
   const fast: 0 | 1 = residual[0] >= residual[1] ? 0 : 1
   const slow: 0 | 1 = fast === 0 ? 1 : 0
   const threshold = thresholdFlow(residual)
+  const demand = Math.max(0, f)
+  const usableTotal = usable[0] + usable[1]
+  const feasible = usableTotal > 0 && demand < usableTotal
   const flows: [number, number] = [0, 0]
-  const feasible = f < residual[0] + residual[1]
-  if (f <= threshold) {
-    flows[fast] = f
-  } else {
-    // C_i' - f_i ∝ sqrt(C_i'): the spare capacity left on each link.
-    const spare = residual[0] + residual[1] - f
-    const roots = [Math.sqrt(residual[0]), Math.sqrt(residual[1])]
-    const sum = (roots[0] ?? 0) + (roots[1] ?? 0)
-    flows[fast] = residual[fast] - (spare * (roots[fast] ?? 0)) / sum
-    flows[slow] = residual[slow] - (spare * (roots[slow] ?? 0)) / sum
+
+  if (usableTotal > 0) {
+    if (usable[slow] <= 0 || demand <= threshold) {
+      flows[fast] = demand
+    } else {
+      // C_i' - f_i ∝ sqrt(C_i'): the spare capacity left on each link.
+      const spare = usableTotal - demand
+      const roots: [number, number] = [
+        Math.sqrt(usable[0]),
+        Math.sqrt(usable[1]),
+      ]
+      const sum = roots[0] + roots[1]
+      flows[fast] = usable[fast] - (spare * roots[fast]) / sum
+      flows[slow] = usable[slow] - (spare * roots[slow]) / sum
+    }
   }
+
   return {
     residual,
+    saturated,
     threshold,
     fast,
     flows,

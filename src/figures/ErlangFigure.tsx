@@ -80,7 +80,8 @@ function Plot({
   onA: (A: number) => void
 }) {
   const [ref, width] = useWidth<HTMLDivElement>()
-  const H = width < 520 ? 230 : 280
+  const narrow = width < 520
+  const H = narrow ? 230 : 280
   const left = 40
   const right = 16
   const top = 16
@@ -102,11 +103,16 @@ function Plot({
     onA(clamp(x.invert(e.clientX - box.left), 0.05, m - 0.01))
   }
 
-  // Label each curve where it is well separated from the other.
+  // Label each curve where it is well separated from the other and the probe.
   let aC = m * 0.5
   while (aC < m * 0.99 && erlangC(m, aC) < 0.55) aC += m / 200
-  const labelB = { x: x(m) - 4, y: y(erlangB(m, m - 1e-6)) - 12 }
-  const labelC = { x: x(aC) - 10, y: y(erlangC(m, aC)) }
+  const labelB = {
+    x: x(m) - 4,
+    y: y(erlangB(m, m - 1e-6)) - (narrow ? 22 : 12),
+  }
+  const labelC = narrow
+    ? { x: Math.min(x(aC) - 10, x(m * 0.65)), y: y(0.62) }
+    : { x: x(aC) - 10, y: y(erlangC(m, aC)) }
 
   return (
     <div ref={ref}>
@@ -198,7 +204,16 @@ function Plot({
           className="plot-label plot-halo"
           style={{ fill: 'var(--signal)' }}
         >
-          Erlang B, they leave
+          {narrow ? (
+            <>
+              <tspan x={labelB.x}>Erlang B,</tspan>
+              <tspan x={labelB.x} dy={13}>
+                they leave
+              </tspan>
+            </>
+          ) : (
+            'Erlang B, they leave'
+          )}
         </text>
 
         <line
