@@ -4,8 +4,8 @@ import { Column, PageHead } from '@/components/layout/Page.tsx'
 export function NotFoundPage() {
   return (
     <Column>
-      <PageHead tema="404" title="No page at this address">
-        <Link to="/">Back to the start</Link>
+      <PageHead tema="404" title="Page not found">
+        <Link to="/">Back to home</Link>
       </PageHead>
     </Column>
   )

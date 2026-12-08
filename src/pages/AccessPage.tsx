@@ -46,7 +46,7 @@ export function AccessPage() {
       <PageHead tema="04" title="Sharing one channel at random">
         <MathText>
           {
-            'Many stations share one channel and nobody hands out turns. A station sends when it has a packet, and if two transmissions overlap both are lost and sent again later.'
+            'Stations share one unscheduled channel. Whenever two transmissions overlap, both collide and must be sent again later.'
           }
         </MathText>
       </PageHead>
@@ -55,7 +55,7 @@ export function AccessPage() {
         <P>
           <MathText>
             {
-              'Measure time in packet transmission times $T$. The load $G$ counts every attempt per $T$, new packets and retries together. The throughput $S$ counts the packets that get through per $T$, which is also the fraction of time the channel carries a packet that arrives intact. The horizontal axis of the figure is logarithmic, so each grid line to the right multiplies the load by 10.'
+              'Measure time in units of one packet transmission time $T$. Offered load $G$ counts all attempts per $T$, fresh packets and retries together, while throughput $S$ counts successful packets per $T$, the fraction of channel time carrying intact data. The horizontal axis in Fig. 4.1 is logarithmic, so each vertical grid line multiplies $G$ by 10.'
             }
           </MathText>
         </P>
@@ -69,7 +69,7 @@ export function AccessPage() {
         <P>
           <MathText>
             {
-              'The lower panel shows why the curves separate. In pure Aloha a packet sent at $t = 0$ is destroyed by any other that starts between $-T$ and $T$, a window of $2T$. Attempts form a Poisson stream with $G$ per $T$, so the chance that none starts in that window is $e^{-2G}$.'
+              'The lower panel explains why the three curves sit at different heights. For a blue packet sent at $t = 0$ in pure Aloha, any other attempt starting inside the red-hatched $2T$ stretch from $-T$ to $T$ overlaps and destroys it. Because attempts follow a Poisson process of rate $G$ per $T$, a packet survives with probability $e^{-2G}$.'
             }
           </MathText>
         </P>
@@ -81,14 +81,22 @@ export function AccessPage() {
         <P>
           <MathText>
             {
-              'Slotted Aloha only lets a station start at slot boundaries, so a packet collides only with packets in its own slot and the window shrinks to $T$. That doubles the peak, from $1/2e = 0.184$ at $G = 0.5$ to $1/e = 0.368$ at $G = 1$.'
+              "Slotted Aloha restricts starts to slot boundaries, so collisions happen only within the packet's own slot and the red-hatched window halves to $T$. "
+            }
+          </MathText>
+          <strong className="font-medium">
+            Halving the vulnerable period doubles peak throughput
+          </strong>
+          <MathText>
+            {
+              ', lifting the maximum from $1/(2e) = 0.184$ at $G = 0.5$ to $1/e = 0.368$ at $G = 1$.'
             }
           </MathText>
         </P>
         <P>
           <MathText>
             {
-              'In CSMA a station listens first and sends only if the channel is free. A collision then needs a second station to start before the first signal reaches it, which takes the propagation delay $\\tau$. The window is $aT$ with $a = \\tau/T$, and for small $a$ the curve rises far above both Alohas. Drag $a$ up and the window grows while the curve falls toward them.'
+              'In carrier-sense multiple access, CSMA, a station listens before sending and transmits only when the channel is idle. Another station can collide with it only during the propagation delay $\\tau$ before the first signal arrives, shrinking the red-hatched window to $aT$ where $a = \\tau/T$. When $a$ is small, the solid blue CSMA curve climbs far above both Aloha curves, and dragging $a$ upward widens the window and pulls CSMA down toward them.'
             }
           </MathText>
         </P>
@@ -98,9 +106,13 @@ export function AccessPage() {
         <P>
           <MathText>
             {
-              'To the right of each peak more attempts give fewer successes. Every failed packet comes back as a retry, which raises $G$ further, so a channel that drifts past its peak keeps sliding down.'
+              'Past each peak, sending more attempts yields fewer successes. Every collision adds retries that push $G$ even higher, so '
             }
           </MathText>
+          <strong className="font-medium">
+            a channel pushed past its peak slides into congestion on its own
+          </strong>
+          <MathText>{'.'}</MathText>
         </P>
       </div>
 
@@ -108,8 +120,18 @@ export function AccessPage() {
         <P>
           <MathText>
             {
-              'In non-persistent CSMA every attempt starts by sensing the channel, so $G$ counts senses. A station that finds the channel busy is blocked and tries again after a random time. One that finds it free transmits, and the transmission survives with probability $e^{-aG}$. Per successful packet that makes $G/S$ senses and $e^{aG}$ transmissions, and the difference is the number of blocks.'
+              'In non-persistent CSMA, every attempt begins by sensing the channel, so $G$ counts channel senses. A station that hears a busy channel is blocked and waits a random time before sensing again, whereas one that hears an idle channel transmits and succeeds with probability $e^{-aG}$. '
             }
+          </MathText>
+          <strong className="font-medium">
+            <MathText>
+              {
+                'Each successful packet therefore costs $G/S$ senses and $e^{aG}$ transmissions'
+              }
+            </MathText>
+          </strong>
+          <MathText>
+            {', with the difference equal to the blocked senses.'}
           </MathText>
         </P>
         <Eq n="4.3">
@@ -120,7 +142,7 @@ export function AccessPage() {
         <P>
           <MathText>
             {
-              'With $a = 0$ no transmission is ever lost, so the senses per success are $G + 1$ and the blocks are exactly $G$. Final 2024 Q16 rests on that.'
+              'When propagation delay is negligible, $a = 0$, every transmission succeeds with $e^{aG} = 1$, so senses per success simplify to $G + 1$ and blocks per success equal $G$, the shortcut behind Final 2024 Q16.'
             }
           </MathText>
         </P>

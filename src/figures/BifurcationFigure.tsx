@@ -30,7 +30,7 @@ export function BifurcationFigure({
   return (
     <Figure
       n="3.1"
-      title="One flow over two links that already carry traffic"
+      title="Optimal split over two links with background traffic"
       label="Two links with background traffic and the split flow, above the marginal delay of each link"
     >
       <Links state={state} split={split} highlight={highlight} />
@@ -59,20 +59,20 @@ export function BifurcationFigure({
           },
           {
             symbol: '\\lambda_1,\\ \\lambda_2',
-            name: 'in packets',
+            name: 'packet rates',
             value: `${fmt(split.rates[0], 1)}, ${fmt(split.rates[1], 1)}`,
             unit: 'paq/s',
             tone: 'cyanotype',
           },
           {
             symbol: 'T_{AB}',
-            name: 'mean delay, optimal split',
+            name: 'optimal mean delay',
             value: ms(split.T, 3),
             unit: 'ms',
           },
           {
             symbol: 'T_{AB}^{\\text{one link}}',
-            name: 'everything on the faster link',
+            name: 'all on faster link',
             value: ms(allOnOne, 3),
             unit: 'ms',
           },
@@ -81,7 +81,7 @@ export function BifurcationFigure({
       <Controls>
         <Range
           symbol="\lambda_{AB}"
-          label="flow to split"
+          label="A→B arrival rate"
           value={state.lambdaAB}
           display={fmt(state.lambdaAB, 0)}
           unit="paq/s"
@@ -92,7 +92,7 @@ export function BifurcationFigure({
         />
         <Range
           symbol="\lambda_{CD}"
-          label="background flow"
+          label="C→D arrival rate"
           value={state.lambdaCD}
           display={fmt(state.lambdaCD, 0)}
           unit="paq/s"
@@ -111,7 +111,7 @@ export function BifurcationFigure({
         />
         <Range
           symbol="\text{share}"
-          label="of C→D sent over link 1"
+          label="C→D on link 1"
           value={state.share1 * 100}
           display={fmt(state.share1 * 100, 0)}
           unit="%"
@@ -213,7 +213,7 @@ function Links({
   return (
     <div ref={ref}>
       <PanelLabel>
-        <span>Capacity of each link, kbps</span>
+        <span>Link capacities, kbps</span>
         <span className="flex flex-wrap gap-x-4">
           <Key swatch="border border-slate bg-paper bg-[repeating-linear-gradient(-45deg,var(--slate)_0_1px,transparent_1px_4px)]">
             background C→D
@@ -407,7 +407,7 @@ function MarginalPlot({
   return (
     <div ref={ref} className="mt-6">
       <PanelLabel>
-        <span>Extra delay per extra unit of flow on each link, ms</span>
+        <span>Marginal delay on each link, ms</span>
       </PanelLabel>
       <svg
         width={width}
@@ -510,7 +510,7 @@ function MarginalPlot({
         >
           {narrow
             ? `L/C${slow + 1}' = ${ms(start[slow], 2)} ms, link ${slow + 1} joins above`
-            : `L/C${slow + 1}' = ${ms(start[slow], 2)} ms, link ${slow + 1} joins once the level is above this`}
+            : `L/C${slow + 1}' = ${ms(start[slow], 2)} ms, link ${slow + 1} joins above this`}
         </text>
 
         {showLevel && (

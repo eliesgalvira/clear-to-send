@@ -15,9 +15,7 @@ export function HomePage() {
           Hold the burst. Share the channel.
         </p>
         <p className="mt-5 text-[19px] leading-relaxed">
-          An interactive book for Anàlisi i Avaluació de Xarxes at the UPC. It
-          covers queues and loss systems, how a network splits a flow over two
-          links, and how stations share one channel.
+          Interactive companion for Anàlisi i Avaluació de Xarxes at the UPC.
         </p>
       </header>
 
@@ -25,7 +23,7 @@ export function HomePage() {
         <P>
           <MathText>
             {
-              'A server sends packets that take $T_s = 100$ ms each, and they arrive at $\\lambda = 8$ paq/s. The server is busy $\\rho = \\lambda T_s = 0.8$ of the time either way. The figure below lets you change how the arrivals are spaced.'
+              'Why does a queue form when a server still has 20% spare capacity? In Fig. 0.1, one server takes an average of $T_s = 100$ ms per packet while packets arrive at $\\lambda = 8$ paq/s, keeping the server busy $\\rho = \\lambda T_s = 0.8$ of the time. Switch between Clockwork and Poisson to see what changes when the same load arrives in random bursts.'
             }
           </MathText>
         </P>
@@ -37,21 +35,27 @@ export function HomePage() {
         <P>
           <MathText>
             {
-              'With clockwork arrivals the packets come 125 ms apart and each leaves after 100 ms, so every packet finds the server empty. The trace is a row of identical pulses with the same 25 ms gap between them, and nobody waits.'
+              'Under Clockwork, D/D/1, the blue ticks on the arrivals rail fall every 125 ms and each packet finishes in 100 ms. Every packet finds the server empty after a 25 ms idle gap, so the trace stays a row of solid blue blocks at height 1 with no hatched waiting area.'
             }
           </MathText>
         </P>
         <P>
           <MathText>
             {
-              'Under Poisson the gaps between arrivals are random with the same 125 ms mean, and service times vary around 100 ms. Some packets land close together, the server can only send one of them, and the others stack up in the hatched area. Later there are long gaps where the server sits idle, but that idle time cannot be spent on packets that already waited. That is how a queue builds while the server still has 20% spare capacity.'
+              'Under Poisson, M/M/1, the mean gap between arrivals is still 125 ms and the mean service time is still 100 ms, yet both now vary at random. Whenever several blue ticks bunch up on the arrivals rail, the server handles one packet in the solid blue strip and the rest stack up in the hatched waiting area. Longer idle gaps arrive later, but '
             }
+          </MathText>
+          <strong className="font-medium">
+            idle time that comes after a burst cannot be saved to absorb it
+          </strong>
+          <MathText>
+            {', so a queue builds while the server stays free 20% of the time.'}
           </MathText>
         </P>
         <P>
           <MathText>
             {
-              'For M/M/1 the mean wait has a closed form. The simulated wait in the table, averaged over 200 000 packets, comes out close to it.'
+              'For M/M/1 at $\\rho = 0.8$ and $T_s = 100$ ms, that randomness adds 400 ms of mean wait, matching the simulated average $\\bar T_w$ over 200 000 packets in the table below the trace.'
             }
           </MathText>
         </P>
@@ -63,7 +67,15 @@ export function HomePage() {
         <P>
           <MathText>
             {
-              'The factor $1/(1-\\rho)$ is the reason loads near 1 are dangerous. Move $\\lambda$ to 9 paq/s and the wait reaches 900 ms; at 9.5 paq/s it is 1.9 s. The clockwork server still waits 0 ms at both.'
+              'Because the denominator $1-\\rho$ shrinks toward zero as load nears 1, '
+            }
+          </MathText>
+          <strong className="font-medium">
+            small increases in traffic near capacity multiply the wait
+          </strong>
+          <MathText>
+            {
+              '. Drag $\\lambda$ to 9 paq/s and $T_w$ climbs to 900 ms, and at 9.5 paq/s it reaches 1900 ms, while the clockwork server stays at 0 ms.'
             }
           </MathText>
         </P>

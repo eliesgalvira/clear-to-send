@@ -47,7 +47,7 @@ export function BurstFigure() {
   return (
     <Figure
       n="0.1"
-      title="One server, the same mean load, two kinds of arrivals"
+      title="Same mean load under clockwork and Poisson arrivals"
       label="Number of packets in a single-server system over six seconds, for clockwork or Poisson arrivals"
     >
       <Segmented
@@ -65,7 +65,7 @@ export function BurstFigure() {
       />
       <Readouts
         items={[
-          { symbol: '\\rho', name: 'load λTs', value: fmt(rho, 2) },
+          { symbol: '\\rho', name: 'server load', value: fmt(rho, 2) },
           {
             symbol: 'T_w',
             name: 'mean wait',
@@ -87,7 +87,7 @@ export function BurstFigure() {
           },
           {
             symbol: '\\bar T_w',
-            name: 'simulated, 200 000 packets',
+            name: 'simulated mean',
             value: ms(longRun, 0),
             unit: 'ms',
           },
@@ -189,8 +189,8 @@ function Trace({
           x: x(peak[0]),
           y: y(peak[1]),
           text: narrow
-            ? `${peak[1]} in the system, ${peak[1] - 1} waiting`
-            : `${peak[1]} packets in the system, 1 in service and ${peak[1] - 1} waiting`,
+            ? `${peak[1]} in system, ${peak[1] - 1} waiting`
+            : `${peak[1]} in system, 1 in service and ${peak[1] - 1} waiting`,
         }
       : null
 
@@ -322,8 +322,8 @@ function Trace({
                 className="plot-label plot-halo"
                 style={{ fill: 'var(--ink)' }}
               >
-                idle {ms(nextArrival.arrival - gap.departure, 0)} ms, then the
-                next packet
+                idle {ms(nextArrival.arrival - gap.departure, 0)} ms before next
+                packet
               </text>
             </g>
           )}

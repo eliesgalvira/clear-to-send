@@ -17,7 +17,7 @@ export function ErlangFigure() {
   return (
     <Figure
       n="2.2"
-      title="Erlang B and Erlang C for the same servers and the same offered traffic"
+      title="Erlang B against Erlang C at the same load"
       label="Blocking probability of M/M/m/m and waiting probability of M/M/m against offered traffic"
     >
       <Plot m={m} A={a} onA={setA} />

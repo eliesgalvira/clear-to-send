@@ -62,7 +62,7 @@ export function NetworksPage() {
       <PageHead tema="03" title="Splitting a flow over two links">
         <MathText>
           {
-            "Node A sends a flow to B and has two links to reach it. Both already carry traffic from C to D. The question is how much of A's flow to put on each link so that A's packets spend the least time on average."
+            'Node A reaches B over two parallel links that already carry background traffic from C to D. How should A split its flow between them to minimize mean packet delay?'
           }
         </MathText>
       </PageHead>
@@ -71,7 +71,15 @@ export function NetworksPage() {
         <P>
           <MathText>
             {
-              "The top panel draws each link as a bar as long as its capacity. The hatched part is the C→D traffic $b_i$, which A cannot move. What remains, $C_i' = C_i - b_i$, is what the A→B flow can use. With Poisson arrivals and exponential lengths each link is an M/M/1 queue, and a packet of mean length $L$ that crosses link $i$ while A sends $f_i$ over it is delayed on average"
+              "Each bar in the top panel of Fig. 3.1 spans a link's capacity $C_i$. The hatched left segment is fixed C→D traffic $b_i$, leaving "
+            }
+          </MathText>
+          <strong className="font-medium">
+            <MathText>{"free capacity $C_i' = C_i - b_i$"}</MathText>
+          </strong>
+          <MathText>
+            {
+              ' for the A→B flow. Modeling each link as an M/M/1 queue for packets of mean length $L$, sending bitrate $f_i$ on link $i$ gives a mean delay of'
             }
           </MathText>
         </P>
@@ -84,9 +92,12 @@ export function NetworksPage() {
         <P>
           <MathText>
             {
-              'The lower panel plots, for each link, how much the total delay grows when one more unit of flow goes onto it. If two links in use sat at different heights, moving a little flow from the higher one to the lower one would cut the delay. So at the optimum every link in use sits at the same height, the red dashed level.'
+              "The lower panel plots each link's marginal delay, the extra total delay caused by adding one more unit of flow to that link. If two active links sat at different heights, shifting a tiny bit of traffic from the higher curve to the lower curve would reduce the average delay. "
             }
           </MathText>
+          <strong className="font-medium">
+            At the optimum, every active link meets the same red dashed level.
+          </strong>
         </P>
         <Eq n="3.2">
           {
@@ -96,7 +107,7 @@ export function NetworksPage() {
         <P>
           <MathText>
             {
-              "Raise $\\lambda_{AB}$ from 0. The level starts where the lower curve starts, $L/C_1'$, the delay of one packet on the empty faster link. Link 2's curve starts higher, at $L/C_2'$, so while the level is below that point any flow on link 2 would cost more than the same flow on link 1, and link 2 stays empty. It joins when the two heights meet:"
+              "Drag $\\lambda_{AB}$ up from 0. The red level starts at $L/C_1'$, the bottom of link 1's solid blue curve, while link 2's dashed curve begins higher at the dotted line $L/C_2'$. While the red level stays below that dotted line, every bit placed on link 2 would cost more delay than placing it on link 1, so link 2 stays idle until both heights meet at the threshold flow $f_u$."
             }
           </MathText>
         </P>
@@ -108,9 +119,15 @@ export function NetworksPage() {
         <P>
           <MathText>
             {
-              'Above $f_u$ both links carry flow. Solving the equal-height condition together with $f_1 + f_2 = f$ leaves each link a spare capacity proportional to the square root of its free capacity:'
+              'Once total flow $f$ crosses $f_u$, both links share the load. Combining the equal-level condition with $f_1 + f_2 = f$ leaves each link with '
             }
           </MathText>
+          <strong className="font-medium">
+            <MathText>
+              {"spare capacity proportional to $\\sqrt{C_i'}$"}
+            </MathText>
+          </strong>
+          <MathText>{'.'}</MathText>
         </P>
         <Eq n="3.4">
           {
@@ -120,7 +137,7 @@ export function NetworksPage() {
         <P>
           <MathText>
             {
-              "The background traffic enters only through $C_i'$. In the exam question below that means computing the free capacities first and then using the formulas as if the C→D traffic were not there."
+              "Background traffic enters these formulas only through $C_i'$. To solve the exam problem below, subtract the C→D load first and then apply the same equations to the remaining free capacities."
             }
           </MathText>
         </P>

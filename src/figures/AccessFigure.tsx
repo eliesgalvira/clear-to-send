@@ -64,7 +64,7 @@ export function AccessFigure({
   return (
     <Figure
       n="4.1"
-      title="Successful packets per packet time against attempts per packet time"
+      title="Throughput S against offered load G"
       label="Throughput of pure Aloha, slotted Aloha and non-persistent CSMA against offered load on a logarithmic axis"
     >
       <Plot state={state} onG={(g) => onState({ ...state, G: g })} />
@@ -90,17 +90,17 @@ export function AccessFigure({
           },
           {
             symbol: 'G/S',
-            name: 'CSMA senses per success',
+            name: 'senses per success',
             value: fmt(npCsmaSensesPerSuccess(G, a), 3),
           },
           {
             symbol: 'e^{aG}',
-            name: 'CSMA transmissions per success',
+            name: 'transmissions / success',
             value: fmt(npCsmaTransmissionsPerSuccess(G, a), 3),
           },
           {
             symbol: 'G/S - e^{aG}',
-            name: 'CSMA blocks per success',
+            name: 'blocks per success',
             value: fmt(npCsmaBlocksPerSuccess(G, a), 3),
           },
         ]}
@@ -118,7 +118,7 @@ export function AccessFigure({
         />
         <Range
           symbol="a"
-          label="τ/T, propagation over packet time"
+          label="propagation ratio τ/T"
           value={a}
           display={fmt(a, 3)}
           min={0}
@@ -242,10 +242,10 @@ function Plot({
           textAnchor="end"
           className="plot-label"
         >
-          G, attempts per packet time (log scale)
+          G, offered load, log scale
         </text>
         <text x={left - 30} y={top - 14} className="plot-label">
-          S, successes per packet time
+          S, throughput
         </text>
 
         {curves.map((c) => (
@@ -365,10 +365,10 @@ function Windows({ a }: { a: number }) {
   return (
     <div ref={ref} className="mt-6">
       <PanelLabel>
-        <span>Vulnerable period of one packet sent at t = 0</span>
+        <span>Vulnerable period of a packet sent at t = 0</span>
         <span className="flex items-baseline gap-1.5">
           <span className="inline-block h-2.5 w-2.5 translate-y-px border border-signal bg-[repeating-linear-gradient(45deg,var(--signal)_0_1.5px,transparent_1.5px_4px)]" />
-          another start here collides with it
+          collision window
         </span>
       </PanelLabel>
       <svg

@@ -76,7 +76,7 @@ export function ChainFigure({
     },
     {
       symbol: 'P_w',
-      name: 'an arrival waits',
+      name: 'arrival waits',
       value: prob(r.Pwait),
     },
     {
@@ -99,7 +99,7 @@ export function ChainFigure({
   return (
     <Figure
       n="2.1"
-      title="The birth-death chain and the distribution it balances to"
+      title="Birth-death chain and steady-state distribution"
       label="State diagram of a birth-death queue with a draggable balance cut, and the probability of each state below it"
     >
       <div ref={wrapRef} />
@@ -132,7 +132,7 @@ export function ChainFigure({
       <Controls>
         <Range
           symbol="A"
-          label="offered traffic λTs"
+          label="offered traffic"
           value={state.A}
           display={fmt(state.A, 2)}
           unit="Er"
@@ -178,7 +178,7 @@ export function ChainFigure({
         />
         <Range
           symbol="k"
-          label="balance cut between k−1 and k"
+          label="balance cut"
           value={k}
           display={String(k)}
           min={1}
@@ -504,10 +504,10 @@ function Bars({
       <PanelLabel>
         <span>
           {projection === 'N'
-            ? 'P(N = n), probability of each state'
+            ? 'State probabilities P(N = n)'
             : projection === 'Nq'
-              ? 'P(N_q = n_q), states 0 to m merge into n_q = 0'
-              : 'P(N_s = n_s), states m and above merge into n_s = m'}
+              ? 'Queue occupancy P(N_q = n_q), states 0 to m merge at 0'
+              : 'Busy servers P(N_s = n_s), states m and above merge at m'}
         </span>
         {projection !== 'Ns' && (
           <ZoneKey hasLoss={!infinite} projection={projection} />
@@ -723,7 +723,7 @@ function WaitPanel({ r }: { r: QueueResult }) {
           className="plot-label plot-halo"
           style={{ fill: 'var(--ink)' }}
         >
-          {`P(T_w = 0) = ${fmt(w.atom, 4)}, the spike at t = 0`}
+          {`P(T_w = 0) = ${fmt(w.atom, 4)}, spike at t = 0`}
         </text>
         {waitMass > 0.002 && (
           <text
@@ -732,7 +732,7 @@ function WaitPanel({ r }: { r: QueueResult }) {
             className="plot-label plot-halo"
             style={{ fill: 'var(--cyanotype)' }}
           >
-            {`area under the curve ${fmt(waitMass, 4)}`}
+            {`tail area ${fmt(waitMass, 4)}`}
           </text>
         )}
         {ticks([0, tMax * 1000], width < 520 ? 3 : 5).map((v) => (
