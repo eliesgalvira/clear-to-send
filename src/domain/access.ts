@@ -46,9 +46,3 @@ export function alohaServiceTime(opts: {
   const failuresPerSuccess = 1 / success - 1
   return T * (1 + ack) + failuresPerSuccess * T * (1 + timeout + backoffMax / 2)
 }
-
-/** Load G that maximizes S. */
-export const peaks = {
-  pureAloha: { G: 0.5, S: 1 / (2 * Math.E) },
-  slottedAloha: { G: 1, S: 1 / Math.E },
-}
