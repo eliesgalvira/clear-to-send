@@ -115,7 +115,3 @@ export function Segmented<T extends string>({
     </fieldset>
   )
 }
-
-export function Symbol({ children }: { children: string }) {
-  return <Tex>{children}</Tex>
-}

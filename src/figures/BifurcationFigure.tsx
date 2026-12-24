@@ -275,7 +275,7 @@ function Links({
           return (
             <g key={r.name}>
               <text
-                x={narrow ? 0 : 0}
+                x={0}
                 y={narrow ? y0 - 6 : y0 + 17}
                 className="plot-label"
                 style={{ fill: 'var(--ink)' }}
